@@ -16,6 +16,7 @@ body{margin:0;background:#EEF2F7;font-family:var(--font-anthropic-sans);color:va
 .pub-foot{text-align:center;color:#5B6B7B;font-size:.8rem;margin:20px 0 8px}
 @media (max-width:640px){.tt-chips{grid-template-columns:repeat(2,minmax(0,1fr))!important}.tt-chip-v{font-size:1.2rem!important}.tt-title{font-size:1.35rem!important}}
 .tt-publink{display:none!important}
+.tt-tablewrap{contain:paint;-webkit-overflow-scrolling:touch}.tt-table tbody tr{content-visibility:auto;contain-intrinsic-size:auto 60px}
 </style></head><body><div class="pub-page">
 <style>
 .tt-wrap{font-family:var(--font-anthropic-sans);color:var(--color-fg);--tt-navy:#0B2545;--tt-navy2:#13315C;--tt-teal:#13827A;--tt-gold:#C9A227;--tt-bpc:#1B5FAA;--tt-bhc:#E08A2E;--tt-soft:#F3F6FA}
@@ -279,14 +280,14 @@ const compute = () => { for (const n in calcs) { const c = calcs[n]; const ins =
   try { data[n] = {status:'ok', data:c.fn(...ins.map((d)=>d.data))}; } catch(e){ console.error(n,e); data[n]={status:'error'}; } } };
 const runDraw = (n) => { const f = draws[n]; if (!f) return; document.querySelectorAll('[data-draw="'+n+'"]').forEach((el)=>{ try { f(el); } catch(e){ console.error(n,e); } }); };
 const all = () => { pending=false; compute(); for (const n in draws) runDraw(n); };
-const sched = () => { if (!pending) { pending = true; requestAnimationFrame(all); } };
+const sched = () => { if (!pending) { pending = true; setTimeout(all, 0); } };
 window.dash = {
   params: () => Object.assign({}, P),
   setParams: (o) => { for (const k in o) { if (o[k]==null||o[k]==='') delete P[k]; else P[k]=String(o[k]); }
     const q = new URLSearchParams(P).toString(); history.replaceState(null,'',q?'#'+q:location.pathname+location.search); sched(); },
   calc: (n, c) => { calcs[n] = c; sched(); },
   data: (n) => data[n] || {status:'loading'},
-  draw: (n, f) => { if (f) { draws[n] = f; sched(); } else sched(); },
+  draw: (n, f) => { if (f) { draws[n] = f; sched(); } else runDraw(n); },
 };
 window.claude = { use: (w) => Promise.resolve(w==='downloads' ? { save: ({filename, data:b}) => { const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=filename; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},2000); return Promise.resolve(); } } : null) };
 fetch('tt.json?v=' + (document.documentElement.dataset.ver||''), {cache:'no-cache'}).then((r)=>r.json()).then((j)=>{ data.tt = {status:'ok', data: Array.isArray(j)?j:(j.rows||j.data||j)}; sched(); })
@@ -640,7 +641,7 @@ TT.openPop = (inp, j, apply) => {
   list.slice(0, 300).forEach((v) => { const it = document.createElement('div'); it.className = 'tt-pop-i'; it.setAttribute('role', 'option'); it.textContent = v; it.addEventListener('mousedown', (e) => { e.preventDefault(); inp.value = v; apply(v); TT.closePop(); inp.blur(); }); box.append(it); });
   document.body.append(box); TT.pop = box;
 };
-TT.PAGE = 300;
+TT.PAGE = 120;
 TT.renderMain = (tb, more) => {
   const d = dash.data('tt');
   const NC = TT.COLS.length;
